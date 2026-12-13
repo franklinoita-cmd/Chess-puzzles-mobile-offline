@@ -1,2 +1,12 @@
-# Chess-puzzles-mobile-offline
-This is a offline app that uses the lichess database to offer you with chess puzzles you can change the level and so on
+# Offline Chess Puzzles Mobile
+
+A phone-friendly web app for solving chess puzzles offline. 14,185 puzzles, ratings 800 to 2800.
+
+## Credits
+- Based on the idea of [offline-chess-puzzles](https://github.com/brianch/offline-chess-puzzles) by brianch (MIT, see `LICENSE`)
+- Puzzles: [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0), subset taken from [minchopm/chess-trainer](https://github.com/minchopm/chess-trainer)
+- "cburnett" pieces by Colin M.L. Burnett, CC BY-SA 3.0 (see `pieces/license.txt`)
+- [chess.js](https://github.com/jhlywa/chess.js) by Jeff Hlywa (BSD-2-Clause, see `chess.js.LICENSE`)
+- "California" pieces by Jerry S. and "Staunty" pieces by sadsnake1, both CC BY-NC-SA 4.0 (non-commercial use only)
+- Move sounds from the original offline-chess-puzzles repository
+- Full game history and player names are loaded from the Lichess API when online

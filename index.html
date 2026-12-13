@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#3f6b58">
+<title>Offline Chess Puzzles Mobile</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light;--bg:#e9ece5;--ink:#1d2b25;--panel:#fff;--mark:#e2a52b;--l:#e9edcc;--d:#739552}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121b18;--ink:#e3e9e4;--panel:#1e2c27}}
+[data-board=brown]{--l:#ead9b5;--d:#a97a55}
+[data-board=blue]{--l:#dee3e6;--d:#7897ab}
+[data-board=grey]{--l:#d9d9d9;--d:#7d7d7d}
+[data-board=purple]{--l:#e6def0;--d:#8a6fa8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
+header{display:flex;gap:8px;align-items:center;padding:8px 12px}
+h1{font:700 1.1rem Georgia,serif;margin:0 auto 0 0}
+button,select{font:inherit;color:inherit;background:var(--panel);border:1px solid #8886;border-radius:6px;padding:9px 10px}
+[hidden]{display:none!important}
+#play{display:grid;gap:10px;padding:0 10px 20px;max-width:560px;margin:auto;grid-template-areas:"board" "side" "info";grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){#play{max-width:1300px;grid-template-columns:260px minmax(0,1fr) 300px;grid-template-areas:"info board side";align-items:start}}
+#wrap{grid-area:board;width:100%;max-width:max(320px,calc(100vh - 80px));margin:auto}
+#side{grid-area:side;display:grid;gap:10px}
+#info{grid-area:info;display:grid;gap:10px}
+.card{background:var(--panel);border-radius:8px;padding:12px;display:grid;gap:8px}
+#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));touch-action:manipulation}
+.sq{aspect-ratio:1;border:0;border-radius:0;padding:0;background:var(--l);position:relative;min-width:0}
+.sq.d{background:var(--d)}
+.sq.last{box-shadow:inset 0 0 0 100px #e8d33a66}
+.sq.sel,.sq.hint{box-shadow:inset 0 0 0 4px var(--mark)}
+.sq.to::after{content:"";position:absolute;inset:36%;border-radius:50%;background:#0005}
+.sq img{width:100%;height:100%;display:block;pointer-events:none}
+.sq i,.sq u{position:absolute;font:700 10px system-ui;font-style:normal;text-decoration:none;color:#222a;pointer-events:none}
+.sq i{top:1px;left:2px}.sq u{bottom:1px;right:2px}
+#moves{display:grid;grid-template-columns:3em 1fr 1fr;align-content:start;height:180px;overflow:auto;padding:6px}
+#moves button{border:0;text-align:left;padding:5px 8px;background:none}
+#moves button.on{background:#3b82c4;color:#fff}
+#moves b{padding:5px;opacity:.6}
+.row{display:flex;gap:6px}
+.row>*{flex:1;min-width:0}
+.go{background:var(--mark);color:#1d2b25;font-weight:700}
+h2{font-size:1.2rem;margin:0}
+p{margin:0}
+#mine{font-size:2.6rem;font-weight:700;text-align:center}
+#promo img{width:42px}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px}
+input{width:20px;height:20px}
+#settings{max-width:440px;margin:auto;padding:10px}
+</style>
+</head>
+<body>
+<header><h1>Offline Chess Puzzles Mobile</h1><button id="tab">Settings</button></header>
+<main id="play">
+  <section id="wrap"><div id="board"></div></section>
+  <aside id="side">
+    <div id="moves" class="card" aria-label="Moves"></div>
+    <div class="row"><button data-go="start" aria-label="First move">⏮</button><button data-go="-1" aria-label="Back">◀</button><button data-go="1" aria-label="Forward">▶</button><button data-go="end" aria-label="Latest move">⏭</button><button id="flip" aria-label="Flip board">⇅</button></div>
+    <div class="card">
+      <h2 id="turn">Loading puzzles</h2>
+      <p id="msg" aria-live="polite"></p>
+      <div id="promo" class="row" hidden></div>
+      <div class="row"><button id="hint">Get a hint</button><button id="show">View solution</button></div>
+      <button id="next" class="go">Next puzzle</button>
+    </div>
+  </aside>
+  <aside id="info">
+    <div class="card" id="about"></div>
+    <div class="card">Your puzzle rating<div id="mine"></div><p id="stats"></p><label>Rated<input type="checkbox" data-s="rated"></label></div>
+    <div class="card">
+      <label>Difficulty<select data-s="level"><option value="-600">Easiest</option><option value="-300">Easier</option><option value="0">Normal</option><option value="300">Harder</option><option value="600">Hardest</option></select></label>
+      <label>Theme<select data-s="theme"><option value="">All themes</option><option value="mateIn1">Mate in 1</option><option value="mateIn2">Mate in 2</option><option value="fork">Forks</option><option value="pin">Pins</option><option value="skewer">Skewers</option><option value="discoveredAttack">Discovered attacks</option><option value="sacrifice">Sacrifices</option><option value="endgame">Endgames</option></select></label>
+      <label>Jump to next puzzle immediately<input type="checkbox" data-s="auto"></label>
+    </div>
+    <p id="offline">Stay online until this says it is ready offline.</p>
+  </aside>
+</main>
+<main id="settings" hidden>
+  <div class="card">
+    <label>Board theme<select data-s="board"><option value="green">Green</option><option value="brown">Brown</option><option value="blue">Blue</option><option value="grey">Grey</option><option value="purple">Purple</option></select></label>
+    <label>Pieces<select data-s="pieces"><option value="cburnett">Classic</option><option value="california">California</option><option value="staunty">Staunty</option></select></label>
+    <label>Move sounds<input type="checkbox" data-s="sound"></label>
+    <label>Board coordinates<input type="checkbox" data-s="coords"></label>
+    <label>Highlight last move<input type="checkbox" data-s="last"></label>
+    <label>Show legal moves<input type="checkbox" data-s="dots"></label>
+    <label>Load the full game from Lichess when online<input type="checkbox" data-s="online"></label>
+    <button id="reset">Reset rating and progress</button>
+  </div>
+</main>
+<script type="module">
+import {Chess} from './chess.js';
+const $=id=>document.getElementById(id);
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const S={board:'green',pieces:'cburnett',sound:true,coords:true,last:true,dots:true,online:true,auto:false,rated:true,level:'0',theme:'',...read('ocp-s',{})};
+const me={solved:0,streak:0,rating:1500,seen:[],...read('ocp-stats',{})};
+let all=[],cur,game,line,i,pos,v=0,sel,hint,flip,busy,done,missed,scored,people='',round=0;
+const sounds={move:new Audio('sounds/move.ogg'),capture:new Audio('sounds/capture.ogg')};
+const beep=c=>{if(!S.sound)return;const a=sounds[c?'capture':'move'];a.currentTime=0;a.play().catch(()=>{})};
+const say=t=>$('msg').textContent=t;
+const parts=u=>({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});
+const img=(c,t)=>`<img src="pieces/${S.pieces}/${c}${t.toUpperCase()}.svg" alt="${c}${t}">`;
+const later=(f,ms=600)=>{const r=round;setTimeout(()=>r===round&&f(),ms)};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+const live=()=>v===pos.length-1;
+
+function draw(){
+  document.body.dataset.board=S.board;
+  $('mine').textContent=me.rating;
+  $('stats').textContent=`Solved ${me.solved}, streak ${me.streak}`;
+  if(!cur)return;
+  const b=new Chess(pos[v].fen),last=pos[v].last;
+  const targets=sel&&S.dots?b.moves({square:sel,verbose:true}).map(m=>m.to):[];
+  let h='';
+  for(let n=0;n<64;n++){
+    const k=flip?63-n:n,f=k%8,r=8-Math.floor(k/8),sq='abcdefgh'[f]+r,p=b.get(sq);
+    const cls=['sq',(f+r)%2?'d':'',S.last&&last?.includes(sq)?'last':'',sel===sq?'sel':'',live()&&hint===sq?'hint':'',targets.includes(sq)?'to':''].join(' ');
+    const marks=S.coords?(n%8===0?`<i>${r}</i>`:'')+(n>55?`<u>${sq[0]}</u>`:''):'';
+    h+=`<button class="${cls}" data-sq="${sq}" aria-label="${sq}">${p?img(p.color,p.type):''}${marks}</button>`;
+  }
+  $('board').innerHTML=h;
+  let m='';
+  for(let j=1;j<pos.length;j++){
+    const [,turn,,,,num]=pos[j-1].fen.split(' ');
+    if(turn==='w')m+=`<b>${num}</b>`;else if(j===1)m+=`<b>${num}</b><span>…</span>`;
+    m+=`<button data-v="${j}" class="${j===v?'on':''}">${pos[j].san}</button>`;
+  }
+  $('moves').innerHTML=m||'<span style="grid-column:1/-1">Moves appear here.</span>';
+  const on=$('moves').querySelector('.on');
+  if(on)$('moves').scrollTop=on.offsetTop-$('moves').offsetTop-80;
+  $('about').innerHTML=`<b>Puzzle #${esc(cur[4].slice(1))}</b><p>Rating: ${done?cur[2]:'hidden'}</p>${people}${done?`<p>Themes: ${esc(cur[3])}</p>`:''}`;
+}
+function play(u){
+  const m=game.move(parts(u));
+  const follow=live();
+  pos.push({fen:game.fen(),san:m.san,last:[m.from,m.to]});
+  if(follow)v=pos.length-1;
+  sel=hint=null;beep(m.captured);draw();
+}
+function score(win){
+  if(scored)return;scored=true;
+  if(win){me.solved++;me.streak++}else me.streak=0;
+  if(S.rated)me.rating+=Math.round(32*(win-1/(1+10**((cur[2]-me.rating)/400))));
+  write('ocp-stats',me);
+}
+function finish(){
+  done=true;busy=false;score(missed?0:1);
+  say(missed?'Puzzle complete.':'Solved!');draw();
+  if(S.auto)later(next,1200);
+}
+function next(){
+  if(!all.length)return;
+  const th=S.theme,pool=all.filter(p=>!th||p[3].split(' ').includes(th));
+  const aim=me.rating+Number(S.level);
+  let near=[];
+  for(const w of [150,400,9999]){near=pool.filter(p=>Math.abs(p[2]-aim)<=w&&!me.seen.includes(p[4]));if(near.length)break}
+  if(!near.length)near=pool;
+  round++;
+  cur=near[Math.floor(Math.random()*near.length)];
+  me.seen=[...me.seen,cur[4]].slice(-1000);write('ocp-stats',me);
+  game=new Chess(cur[0]);line=cur[1].split(' ');i=0;pos=[{fen:game.fen()}];v=0;
+  sel=hint=null;done=missed=scored=false;people='';
+  const lead=line.length%2===0;busy=lead;
+  const color=lead?(game.turn()==='w'?'b':'w'):game.turn();
+  flip=color==='b';
+  const name=color==='w'?'white':'black';
+  $('turn').textContent='Your turn';say(`Find the best move for ${name}.`);
+  $('promo').hidden=true;draw();
+  if(lead)later(()=>{play(line[i++]);busy=false});
+  history(cur);
+}
+async function history(p){
+  if(!S.online)return;
+  const id=p[4].slice(1),key=f=>f.split(' ').slice(0,2).join(' ');
+  try{
+    let d=read('ocp-g-'+id);
+    if(!d){
+      const r=await fetch('https://lichess.org/api/puzzle/'+id);
+      if(!r.ok)return;
+      const j=await r.json();
+      d={pgn:j.game.pgn,players:j.game.players};write('ocp-g-'+id,d);
+    }
+    const g=new Chess(),h=[{fen:g.fen()}];
+    for(const san of d.pgn.split(' ')){const m=g.move(san);h.push({fen:g.fen(),san:m.san,last:[m.from,m.to]})}
+    const k=h.findIndex(x=>key(x.fen)===key(p[0]));
+    if(p!==cur||k<0)return;
+    pos=[...h.slice(0,k+1),...pos.slice(1)];v+=k;
+    people=d.players.map(x=>`<p>${x.color==='white'?'○':'●'} ${esc(x.name)} (${esc(x.rating??'?')})</p>`).join('');
+    draw();
+  }catch{}
+}
+function attempt(u){
+  const test=new Chess(game.fen());test.move(parts(u));
+  $('promo').hidden=true;
+  if(u!==line[i]&&!test.isCheckmate()){missed=true;score(0);sel=null;say('Not that one. Try again.');draw();return}
+  play(u);i++;
+  if(test.isCheckmate()||i>=line.length)return finish();
+  busy=true;say('Best move! Keep going.');
+  later(()=>{play(line[i++]);busy=false;if(i>=line.length)finish()});
+}
+function go(n){if(!cur)return;v=Math.max(0,Math.min(pos.length-1,n));sel=null;$('promo').hidden=true;draw()}
+const step={start:()=>go(0),end:()=>go(pos.length-1),'-1':()=>go(v-1),'1':()=>go(v+1)};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>cur&&step[b.dataset.go]());
+$('moves').onclick=e=>{const b=e.target.closest('[data-v]');if(b)go(Number(b.dataset.v))};
+addEventListener('keydown',e=>{const k={ArrowLeft:'-1',ArrowRight:'1',ArrowUp:'start',ArrowDown:'end'}[e.key];if(k&&cur&&!/SELECT|INPUT/.test(e.target.tagName)){e.preventDefault();step[k]()}});
+$('board').onclick=e=>{
+  const sq=e.target.dataset.sq;
+  if(!sq||!cur)return;
+  if(!live()){go(pos.length-1);return}
+  if(busy||done)return;
+  $('promo').hidden=true;
+  const p=game.get(sq);
+  if(p&&p.color===game.turn()){sel=sel===sq?null:sq;draw();return}
+  if(!sel)return;
+  const from=sel,found=game.moves({square:from,verbose:true}).filter(m=>m.to===sq);
+  if(!found.length){sel=null;draw();return}
+  if(!found[0].promotion)return attempt(from+sq);
+  $('promo').innerHTML=['q','r','b','n'].map(t=>`<button data-t="${t}">${img(game.turn(),t)}</button>`).join('');
+  $('promo').hidden=false;
+  $('promo').onclick=ev=>{const b=ev.target.closest('button');if(b)attempt(from+sq+b.dataset.t)};
+};
+$('hint').onclick=()=>{if(!cur||busy||done)return;missed=true;score(0);go(pos.length-1);hint=line[i].slice(0,2);draw()};
+$('show').onclick=()=>{
+  if(!cur||busy||done)return;
+  missed=busy=true;score(0);go(pos.length-1);
+  const one=()=>{play(line[i++]);i<line.length?later(one,900):finish()};one();
+};
+$('next').onclick=next;
+$('flip').onclick=()=>{flip=!flip;draw()};
+$('tab').onclick=()=>{const open=$('settings').hidden;$('settings').hidden=!open;$('play').hidden=open;$('tab').textContent=open?'Back to puzzle':'Settings'};
+document.querySelectorAll('[data-s]').forEach(el=>{
+  const k=el.dataset.s,box=el.type==='checkbox';
+  el[box?'checked':'value']=S[k];
+  el.onchange=()=>{S[k]=box?el.checked:el.value;write('ocp-s',S);k==='level'||k==='theme'?next():draw()};
+});
+$('reset').onclick=e=>{
+  const b=e.target;
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to erase';return}
+  Object.assign(me,{solved:0,streak:0,rating:1500,seen:[]});write('ocp-stats',me);
+  delete b.dataset.sure;b.textContent='Progress reset';draw();
+};
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>$('offline').textContent='Offline mode could not start.');
+  navigator.serviceWorker.ready.then(()=>$('offline').textContent='Ready to use offline.');
+}
+draw();
+fetch('puzzles.json').then(r=>r.json()).then(d=>{all=d;next()}).catch(()=>{$('turn').textContent='Puzzles did not load';say('Check your connection and reload.')});
+</script>
+</body>
+</html>
