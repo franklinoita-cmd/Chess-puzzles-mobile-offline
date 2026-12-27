@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "318254471037",
+    "firebase_url": "https://chess-puzzles-27994-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "chess-puzzles-27994",
+    "storage_bucket": "chess-puzzles-27994.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:318254471037:android:d09360efa593c18b239e14",
+        "android_client_info": {
+          "package_name": "com.frank.puzzles"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "318254471037-ja3m4u25jjgfnmi694gqu8nol3k90lt9.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.frank.puzzles",
+            "certificate_hash": "8812770cda4c6e26f3670abf92a07f16947999dc"
+          }
+        },
+        {
+          "client_id": "318254471037-r4s0apnsg7enriu1jphin4ctf4btvfhl.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBWOuTA9iLvOY2DrWgPx4kpHcf2UWtb7FQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "318254471037-r4s0apnsg7enriu1jphin4ctf4btvfhl.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -71,6 +71,7 @@ nav{position:fixed;top:0;bottom:0;left:0;z-index:12;width:220px;display:flex;fle
 nav.open{transform:none;visibility:visible}
 #shade{position:fixed;inset:0;z-index:11;background:#0007}
 body.pic nav{background:#141216}
+#account{max-width:440px;margin:auto;padding:10px}
 #settings{display:grid;gap:10px}
 #moves{height:84px}
 @media(max-width:899px){#side #moves{order:1}#about{order:2}}
@@ -81,7 +82,7 @@ body.pic nav{background:#141216}
 <button id="splash" aria-label="Start puzzles" hidden></button>
 <header><button id="menu" aria-label="Open menu" aria-expanded="false">☰</button><h1>Offline Chess Puzzles Mobile</h1><b>Rating <span id="now"></span></b></header>
 <div id="shade" hidden></div>
-<nav><button id="shut">✕ Close</button><button id="home" class="go">Puzzle</button><button id="prog">Progress</button><button id="tab">Options</button></nav>
+<nav><button id="shut">✕ Close</button><button id="home" class="go">Puzzle</button><button id="prog">Progress</button><button id="tab">Options</button><button id="acc">Account</button></nav>
 <main id="play">
   <section id="wrap"><div id="stage"><div id="bar" hidden><div id="fill"></div></div><div id="board"></div></div><p id="eval" hidden></p></section>
   <aside id="side">
@@ -102,6 +103,7 @@ body.pic nav{background:#141216}
   </aside>
 </main>
 <main id="progress" hidden><button id="again" class="go"></button><div class="card">Your puzzle rating<div id="mine"></div><p id="stats"></p><label>Rated<input type="checkbox" data-s="rated"></label></div><div id="charts" style="display:grid;gap:10px"></div></main>
+<main id="account" hidden></main>
 <main id="settings" hidden>
     <div class="card">
       <label>Difficulty<select data-s="level"><option value="-600">Easiest</option><option value="-300">Easier</option><option value="0">Normal</option><option value="300">Harder</option><option value="600">Hardest</option></select></label>
@@ -392,12 +394,12 @@ $('save').onclick=async()=>{
   button.disabled=false;
 };
 $('flip').onclick=()=>{flip=!flip;draw()};
-const view=id=>{for(const m of ['play','progress','settings'])$(m).hidden=m!==id;
-  for(const [btn,m] of [['home','play'],['prog','progress'],['tab','settings']])$(btn).classList.toggle('go',m===id);scrollTo(0,0)};
+const view=id=>{for(const m of ['play','progress','settings','account'])$(m).hidden=m!==id;
+  for(const [btn,m] of [['home','play'],['prog','progress'],['tab','settings'],['acc','account']])$(btn).classList.toggle('go',m===id);scrollTo(0,0)};
 const drawer=open=>{document.querySelector('nav').classList.toggle('open',open);$('shade').hidden=!open;$('menu').setAttribute('aria-expanded',open)};
 $('menu').onclick=()=>drawer(true);$('shut').onclick=$('shade').onclick=()=>drawer(false);
-$('home').onclick=()=>view('play');$('tab').onclick=()=>view('settings');
-for(const id of ['home','prog','tab','again'])$(id).addEventListener('click',()=>drawer(false));
+$('home').onclick=()=>view('play');$('acc').onclick=()=>view('account');$('tab').onclick=()=>view('settings');
+for(const id of ['home','prog','tab','acc','again'])$(id).addEventListener('click',()=>drawer(false));
 new MutationObserver(()=>$('now').textContent=$('mine').textContent).observe($('mine'),{childList:true});
 $('prog').onclick=()=>{
   St.render($('charts'));const n=St.missed().length;
@@ -441,5 +443,6 @@ else if('serviceWorker' in navigator&&!['localhost','127.0.0.1'].includes(locati
 draw();
 fetch('puzzles.json').then(r=>r.json()).then(d=>{all=d;next()}).catch(()=>{$('turn').textContent='Puzzles did not load';say('Check your connection and reload.')});
 </script>
+<script type="module" src="account.js"></script>
 </body>
 </html>
