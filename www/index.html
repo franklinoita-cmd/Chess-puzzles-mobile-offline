@@ -67,11 +67,21 @@ body.pic::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-
 #bar.flip #fill{bottom:auto;top:0}
 #eval{text-align:center;padding-top:6px}
 #moves button.alt{font-style:italic;text-decoration:underline var(--mark)}
+nav{position:fixed;top:0;bottom:0;left:0;z-index:12;width:220px;display:flex;flex-direction:column;gap:8px;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 12px;background:var(--panel);box-shadow:2px 0 12px #0006;transform:translateX(-110%);visibility:hidden;transition:.2s}
+nav.open{transform:none;visibility:visible}
+#shade{position:fixed;inset:0;z-index:11;background:#0007}
+body.pic nav{background:#141216}
+#settings{display:grid;gap:10px}
+#moves{height:84px}
+@media(max-width:899px){#side #moves{order:1}#about{order:2}}
+@media(min-width:900px){#play{max-width:1000px;grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"board side"}#wrap{max-width:calc(100vh - 150px)}#moves{height:180px}}
 </style>
 </head>
 <body>
 <button id="splash" aria-label="Start puzzles" hidden></button>
-<header><h1>Offline Chess Puzzles Mobile</h1><button id="prog">Progress</button><button id="tab">Settings</button></header>
+<header><button id="menu" aria-label="Open menu" aria-expanded="false">☰</button><h1>Offline Chess Puzzles Mobile</h1><b>Rating <span id="now"></span></b></header>
+<div id="shade" hidden></div>
+<nav><button id="shut">✕ Close</button><button id="home" class="go">Puzzle</button><button id="prog">Progress</button><button id="tab">Options</button></nav>
 <main id="play">
   <section id="wrap"><div id="stage"><div id="bar" hidden><div id="fill"></div></div><div id="board"></div></div><p id="eval" hidden></p></section>
   <aside id="side">
@@ -88,10 +98,11 @@ body.pic::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-
       <button id="pause" hidden>Pause engine</button>
       <button id="next" class="go">Next puzzle</button>
     </div>
-  </aside>
-  <aside id="info">
     <div class="card" id="about"></div>
-    <div class="card">Your puzzle rating<div id="mine"></div><p id="stats"></p><label>Rated<input type="checkbox" data-s="rated"></label></div>
+  </aside>
+</main>
+<main id="progress" hidden><button id="again" class="go"></button><div class="card">Your puzzle rating<div id="mine"></div><p id="stats"></p><label>Rated<input type="checkbox" data-s="rated"></label></div><div id="charts" style="display:grid;gap:10px"></div></main>
+<main id="settings" hidden>
     <div class="card">
       <label>Difficulty<select data-s="level"><option value="-600">Easiest</option><option value="-300">Easier</option><option value="0">Normal</option><option value="300">Harder</option><option value="600">Hardest</option></select></label>
       <label>Theme<select data-s="theme"><option value="">All themes</option><option value="mateIn1">Mate in 1</option><option value="mateIn2">Mate in 2</option><option value="fork">Forks</option><option value="pin">Pins</option><option value="skewer">Skewers</option><option value="discoveredAttack">Discovered attacks</option><option value="sacrifice">Sacrifices</option><option value="endgame">Endgames</option></select></label>
@@ -99,10 +110,6 @@ body.pic::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-
     </div>
     <div class="card"><button id="save">Save 50 games for offline</button><p id="saved">Needs internet. Takes about a minute.</p></div>
     <p id="offline">Stay online until this says it is ready offline.</p>
-  </aside>
-</main>
-<main id="progress" hidden><button id="again" class="go"></button><div id="charts" style="display:grid;gap:10px"></div></main>
-<main id="settings" hidden>
   <div class="card">
     <label>Website theme<select data-s="site"><option value="classic">Classic</option><option value="crimson">Crimson night</option></select></label>
     <label>Board theme<select data-s="board"><option value="green">Green</option><option value="mono">Black and white</option><option value="brown">Brown</option><option value="blue">Blue</option><option value="grey">Grey</option><option value="purple">Purple</option></select></label>
@@ -385,8 +392,13 @@ $('save').onclick=async()=>{
   button.disabled=false;
 };
 $('flip').onclick=()=>{flip=!flip;draw()};
-const view=id=>{for(const m of ['play','progress','settings'])$(m).hidden=m!==id;$('tab').textContent=id==='play'?'Settings':'Back to puzzle'};
-$('tab').onclick=()=>view($('play').hidden?'play':'settings');
+const view=id=>{for(const m of ['play','progress','settings'])$(m).hidden=m!==id;
+  for(const [btn,m] of [['home','play'],['prog','progress'],['tab','settings']])$(btn).classList.toggle('go',m===id);scrollTo(0,0)};
+const drawer=open=>{document.querySelector('nav').classList.toggle('open',open);$('shade').hidden=!open;$('menu').setAttribute('aria-expanded',open)};
+$('menu').onclick=()=>drawer(true);$('shut').onclick=$('shade').onclick=()=>drawer(false);
+$('home').onclick=()=>view('play');$('tab').onclick=()=>view('settings');
+for(const id of ['home','prog','tab','again'])$(id).addEventListener('click',()=>drawer(false));
+new MutationObserver(()=>$('now').textContent=$('mine').textContent).observe($('mine'),{childList:true});
 $('prog').onclick=()=>{
   St.render($('charts'));const n=St.missed().length;
   $('again').textContent=again?'Stop practising':n?`Practise missed puzzles (${n})`:'No missed puzzles';
@@ -417,7 +429,7 @@ $('pic').onchange=async e=>{
 };
 $('nopic').onclick=()=>{bg(null);write('ocp-bg',null);$('pic').value=''};
 if(window.Capacitor)$('offline').hidden=true;
-else if('serviceWorker' in navigator){
+else if('serviceWorker' in navigator&&!['localhost','127.0.0.1'].includes(location.hostname)){
   navigator.serviceWorker.register('sw.js').catch(()=>$('offline').textContent='Offline mode could not start.');
   const check=()=>navigator.serviceWorker.ready.then(reg=>{
     const c=new MessageChannel();
