@@ -7,7 +7,7 @@ const say=t=>$('accmsg').textContent=t;
 const get=k=>{try{return localStorage.getItem(k)}catch{return null}};
 const snapshot=()=>JSON.stringify(Object.fromEntries(KEYS.map(k=>[k,get(k)])));
 const size=d=>{try{return (JSON.parse(d['ocp-stats'])?.solved||0)+(JSON.parse(d['ocp-history'])?.length||0)+Object.values(JSON.parse(d['ocp-openings'])||{}).reduce((s,p)=>s+p.n,0)}catch{return 0}};
-let A,F,auth,db,user=null,sent=null,busy=false;
+let A,F,auth,db,user=null,busy=false;
 
 $('account').innerHTML=`<div class="card"><h2>Account</h2><p id="who">Sign in to keep your progress if you reinstall.</p>
 <div id="out" style="display:grid;gap:8px"><button id="google" class="go">Continue with Google</button>
@@ -16,21 +16,29 @@ $('account').innerHTML=`<div class="card"><h2>Account</h2><p id="who">Sign in to
 <div class="row"><button id="signin">Sign in</button><button id="signup">Create account</button></div><button id="forgot">Forgot password</button></div>
 <button id="signout" hidden>Sign out</button><p id="accmsg" aria-live="polite"></p></div>`;
 
+const put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 async function sync(){
   if(!user||busy)return;
   busy=true;
   try{
-    const ref=F.doc(db,'users',user.uid),local=snapshot();
-    if(sent===null){ // first contact: decide which copy to keep
-      const snap=await F.getDocFromServer(ref),cloud=snap.exists()?JSON.parse(snap.data().progress):null;
-      const owner=get('ocp-owner'),other=owner&&owner!==user.uid;
-      localStorage.setItem('ocp-owner',user.uid);
-      if(other||(cloud&&size(cloud)>size(JSON.parse(local)))){
-        for(const k of KEYS)cloud?.[k]!=null?localStorage.setItem(k,cloud[k]):(other||!k.startsWith('ocp-o'))&&localStorage.removeItem(k);
-        location.reload();return;
-      }
+    const ref=F.doc(db,'users',user.uid);
+    const snap=await F.getDocFromServer(ref),data=snap.exists()?snap.data():null;
+    const cloud=data?JSON.parse(data.progress):null,stamp=data?String(data.updated):'';
+    const local=snapshot(),owner=get('ocp-owner'),last=get('ocp-synced');
+    const other=owner&&owner!==user.uid;
+    // another device saved since we last looked: take its copy unless ours has newer, bigger work
+    const keep=cloud&&(last===null||local!==last)&&(last===null?size(JSON.parse(local))>size(cloud):size(JSON.parse(local))>=size(cloud));
+    put('ocp-owner',user.uid);
+    if(other||(cloud&&stamp!==get('ocp-seen')&&!keep)){
+      for(const k of KEYS)cloud?.[k]!=null?put(k,cloud[k]):localStorage.removeItem(k);
+      put('ocp-seen',stamp);put('ocp-synced',snapshot());
+      location.reload();return;
     }
-    if(local!==sent){await F.setDoc(ref,{progress:local,updated:Date.now()});sent=local;}
+    if(!cloud||local!==data.progress){
+      const updated=Date.now();
+      await F.setDoc(ref,{progress:local,updated});put('ocp-seen',String(updated));
+    }else put('ocp-seen',stamp);
+    put('ocp-synced',local);
     say('Progress saved online.');
   }catch(e){say('Not synced yet. Will retry when online.')}
   finally{busy=false}
@@ -44,7 +52,7 @@ async function start(){
     auth=native?A.initializeAuth(fb,{persistence:A.indexedDBLocalPersistence}):A.getAuth(fb);
     db=F.getFirestore(fb);
     A.onAuthStateChanged(auth,u=>{
-      user=u;sent=null;
+      user=u;
       $('out').hidden=!!u;$('signout').hidden=!u;
       $('who').textContent=u?`Signed in as ${u.email}`:'Sign in to keep your progress if you reinstall.';
       say('');sync();
@@ -73,5 +81,5 @@ $('signout').onclick=run(async()=>{
   await A.signOut(auth);say('Signed out.');
 });
 start();
-setInterval(()=>auth?sync():start(),10000);
-document.addEventListener('visibilitychange',()=>document.hidden&&sync());
+setInterval(()=>auth?document.hidden||sync():start(),10000);
+document.addEventListener('visibilitychange',()=>sync());
