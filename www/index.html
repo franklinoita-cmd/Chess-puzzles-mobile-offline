@@ -76,13 +76,21 @@ body.pic nav{background:#141216}
 #moves{height:84px}
 @media(max-width:899px){#side #moves{order:1}#about{order:2}}
 @media(min-width:900px){#play{max-width:1000px;grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"board side"}#wrap{max-width:calc(100vh - 150px)}#moves{height:180px}}
+#openings{max-width:560px;margin:auto;padding:10px}
+#olist,#otrain,#oitems{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+#oq{width:100%;height:auto;padding:9px;font:inherit}
+#oitems details{background:var(--panel);border-radius:8px;padding:10px}
+#oitems summary{cursor:pointer}
+.oline{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;margin-top:6px}
+.oline>span:last-child{color:var(--mark);white-space:nowrap}
+#oboard{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:100%;max-width:calc(100vh - 150px);margin:auto;touch-action:manipulation}
 </style>
 </head>
 <body>
 <button id="splash" aria-label="Start puzzles" hidden></button>
 <header><button id="menu" aria-label="Open menu" aria-expanded="false">☰</button><h1>Offline Chess Puzzles Mobile</h1><b>Rating <span id="now"></span></b></header>
 <div id="shade" hidden></div>
-<nav><button id="shut">✕ Close</button><button id="home" class="go">Puzzle</button><button id="prog">Progress</button><button id="tab">Options</button><button id="acc">Account</button></nav>
+<nav><button id="shut">✕ Close</button><button id="home" class="go">Puzzle</button><button id="open">Openings</button><button id="prog">Progress</button><button id="tab">Options</button><button id="acc">Account</button></nav>
 <main id="play">
   <section id="wrap"><div id="stage"><div id="bar" hidden><div id="fill"></div></div><div id="board"></div></div><p id="eval" hidden></p></section>
   <aside id="side">
@@ -103,6 +111,7 @@ body.pic nav{background:#141216}
   </aside>
 </main>
 <main id="progress" hidden><button id="again" class="go"></button><div class="card">Your puzzle rating<div id="mine"></div><p id="stats"></p><label>Rated<input type="checkbox" data-s="rated"></label></div><div id="charts" style="display:grid;gap:10px"></div></main>
+<main id="openings" hidden></main>
 <main id="account" hidden></main>
 <main id="settings" hidden>
     <div class="card">
@@ -394,12 +403,12 @@ $('save').onclick=async()=>{
   button.disabled=false;
 };
 $('flip').onclick=()=>{flip=!flip;draw()};
-const view=id=>{for(const m of ['play','progress','settings','account'])$(m).hidden=m!==id;
-  for(const [btn,m] of [['home','play'],['prog','progress'],['tab','settings'],['acc','account']])$(btn).classList.toggle('go',m===id);scrollTo(0,0)};
+const view=id=>{for(const m of ['play','progress','settings','account','openings'])$(m).hidden=m!==id;
+  for(const [btn,m] of [['home','play'],['prog','progress'],['tab','settings'],['acc','account'],['open','openings']])$(btn).classList.toggle('go',m===id);scrollTo(0,0)};
 const drawer=open=>{document.querySelector('nav').classList.toggle('open',open);$('shade').hidden=!open;$('menu').setAttribute('aria-expanded',open)};
 $('menu').onclick=()=>drawer(true);$('shut').onclick=$('shade').onclick=()=>drawer(false);
-$('home').onclick=()=>view('play');$('acc').onclick=()=>view('account');$('tab').onclick=()=>view('settings');
-for(const id of ['home','prog','tab','acc','again'])$(id).addEventListener('click',()=>drawer(false));
+$('home').onclick=()=>view('play');$('open').onclick=()=>view('openings');$('acc').onclick=()=>view('account');$('tab').onclick=()=>view('settings');
+for(const id of ['home','prog','tab','acc','again','open'])$(id).addEventListener('click',()=>drawer(false));
 new MutationObserver(()=>$('now').textContent=$('mine').textContent).observe($('mine'),{childList:true});
 $('prog').onclick=()=>{
   St.render($('charts'));const n=St.missed().length;
@@ -443,6 +452,7 @@ else if('serviceWorker' in navigator&&!['localhost','127.0.0.1'].includes(locati
 draw();
 fetch('puzzles.json').then(r=>r.json()).then(d=>{all=d;next()}).catch(()=>{$('turn').textContent='Puzzles did not load';say('Check your connection and reload.')});
 </script>
+<script type="module" src="openings.js"></script>
 <script type="module" src="account.js"></script>
 </body>
 </html>

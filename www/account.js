@@ -1,12 +1,12 @@
 const config={apiKey:"AIzaSyBcy2x7oec579ZnKh0iJVnCohsmVa4824M",authDomain:"chess-puzzles-27994.firebaseapp.com",projectId:"chess-puzzles-27994",storageBucket:"chess-puzzles-27994.firebasestorage.app",messagingSenderId:"318254471037",appId:"1:318254471037:web:43ce2ffc0e4ee356239e14"};
 const CDN='https://www.gstatic.com/firebasejs/12.19.0/firebase-';
-const KEYS=['ocp-stats','ocp-history','ocp-missed'];
+const KEYS=['ocp-stats','ocp-history','ocp-missed','ocp-openings','ocp-olast'];
 const native=window.Capacitor?.isNativePlatform?.();
 const $=id=>document.getElementById(id);
 const say=t=>$('accmsg').textContent=t;
 const get=k=>{try{return localStorage.getItem(k)}catch{return null}};
 const snapshot=()=>JSON.stringify(Object.fromEntries(KEYS.map(k=>[k,get(k)])));
-const size=d=>{try{return (JSON.parse(d['ocp-stats'])?.solved||0)+(JSON.parse(d['ocp-history'])?.length||0)}catch{return 0}};
+const size=d=>{try{return (JSON.parse(d['ocp-stats'])?.solved||0)+(JSON.parse(d['ocp-history'])?.length||0)+Object.values(JSON.parse(d['ocp-openings'])||{}).reduce((s,p)=>s+p.n,0)}catch{return 0}};
 let A,F,auth,db,user=null,sent=null,busy=false;
 
 $('account').innerHTML=`<div class="card"><h2>Account</h2><p id="who">Sign in to keep your progress if you reinstall.</p>
@@ -26,7 +26,7 @@ async function sync(){
       const owner=get('ocp-owner'),other=owner&&owner!==user.uid;
       localStorage.setItem('ocp-owner',user.uid);
       if(other||(cloud&&size(cloud)>size(JSON.parse(local)))){
-        for(const k of KEYS)cloud?.[k]!=null?localStorage.setItem(k,cloud[k]):localStorage.removeItem(k);
+        for(const k of KEYS)cloud?.[k]!=null?localStorage.setItem(k,cloud[k]):(other||!k.startsWith('ocp-o'))&&localStorage.removeItem(k);
         location.reload();return;
       }
     }

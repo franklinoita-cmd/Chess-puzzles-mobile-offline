@@ -1,8 +1,8 @@
 // Uses the newest files when online and the saved copy when offline.
-const V='ocp-v5';
+const V='ocp-v6';
 const set=s=>['w','b'].flatMap(c=>[...'KQRBNP'].map(t=>`pieces/${s}/${c}${t}.svg`));
 // Install fails only if a required file is missing.
-const REQUIRED=['./','index.html','chess.js','puzzles.json','manifest.webmanifest',...set('cburnett')];
+const REQUIRED=['./','index.html','chess.js','puzzles.json','openings.json','openings.js','stats.js','account.js','manifest.webmanifest',...set('cburnett')];
 const OPTIONAL=['icon-192.png','icon-512.png','sounds/move.ogg','sounds/capture.ogg','engine/boot.js','engine/stockfish-19-lite-single.js','engine/stockfish-19-lite-single.wasm',...set('california'),...set('staunty')];
 const fresh=f=>new Request(f,{cache:'reload'});
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(async c=>{
